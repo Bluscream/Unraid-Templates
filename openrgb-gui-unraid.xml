@@ -1,39 +1,46 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>OpenRGB</Name>
-  <Repository>ghcr.io/bluscream/openrgb-gui-unraid:latest</Repository>
-  <Registry>https://github.com/Bluscream/OpenRGB-GUI-Unraid/pkgs/container/openrgb-gui-unraid</Registry>
+  <Repository>bluscream1/openrgb-gui-unraid:1.1-471e19e</Repository>
+  <Registry>https://hub.docker.com/r/bluscream1/openrgb-gui-unraid</Registry>
   <Network>bridge</Network>
   <Shell>bash</Shell>
   <Privileged>false</Privileged>
   <Support>https://github.com/Bluscream/OpenRGB-GUI-Unraid/issues</Support>
   <Project>https://github.com/Bluscream/OpenRGB-GUI-Unraid</Project>
-  <Overview>OpenRGB (1.x, Debian 13 / Qt 6) with a browser GUI (noVNC), a VNC port and an always-on OpenRGB SDK server, so other OpenRGB instances, Home Assistant and scripts can control the lights of this server.&#xD;
+  <Overview>OpenRGB (1.x, Debian 13 / Qt 6) with a browser GUI (noVNC, HTTPS with login) and an always-on OpenRGB SDK server, so other OpenRGB instances, Home Assistant and scripts can control the lights of this server.&#xD;
 &#xD;
 Plugins: list .so/.deb URLs in PLUGIN URLS, or drop .so files into the appdata "plugins" folder. Plugins must be built for OpenRGB 1.x (plugin API 5) against Qt 6.8 (Debian trixie builds).&#xD;
 &#xD;
 Runs unprivileged as nobody:users by default and needs no device access to serve the GUI and SDK. To control local RGB hardware, see the Requires section.&#xD;
 &#xD;
+Security: set a WEB LOGIN PASSWORD before starting (the web GUI can install plugins = native code). The SDK port has no authentication: publish it only on a trusted LAN, or bind it to one host address (clear the SDK port field and add -p 192.168.1.10:6742:6742 to Extra Parameters). VNC is off; noVNC does not need it.&#xD;
+&#xD;
 Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <Requires>Local RGB hardware is optional and not passed through by default. To control it:&#xD;
 - SMBus (RAM, motherboard): load i2c-dev plus i2c-piix4 (AMD) or i2c-i801 (Intel) in /boot/config/go, then add the device, e.g. Extra Parameters: --device /dev/i2c-0 (one per bus; ls /dev/i2c-*).&#xD;
-- USB/HID controllers: Extra Parameters: --device /dev/bus/usb --device /dev/hidraw0 (ls /dev/hidraw*).&#xD;
-- The device nodes are usually root-only. Either set USER ID / GROUP ID to 0, or add the owning group with SUP_GROUP_IDS. Privileged mode is a last resort, not a requirement.</Requires>
+- USB/HID controllers: Extra Parameters: --device-cgroup-rule='c 189:* rmw' --device-cgroup-rule='c HIDRAW_MAJOR:* rmw' -v /dev/bus/usb:/dev/bus/usb -v /run/udev:/run/udev:ro --device /dev/hidraw0 (one per node, ls /dev/hidraw*; HIDRAW_MAJOR from: awk '$2=="hidraw"{print $1}' /proc/devices). hidraw numbers change on replug: restart the container afterwards.&#xD;
+- The device nodes are root-only (0600). Prefer a host udev rule giving them GROUP="users" MODE="0660" (recipe in the project README, "Device access") over USER ID 0. Privileged mode is a last resort, not a requirement.</Requires>
   <Beta>False</Beta>
   <Category>Tools: HomeAutomation:</Category>
   <Date>2026-12-25</Date>
-  <WebUI>http://[IP]:[PORT:5800]/</WebUI>
+  <WebUI>https://[IP]:[PORT:5800]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/Bluscream/Unraid-Templates/main/openrgb-gui-unraid.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/Bluscream/OpenRGB-GUI-Unraid/main/OpenRGB.png</Icon>
-  <ExtraParams/>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
   <PostArgs/>
   <CPUset/>
   <!-- Tailscale (disabled). To publish as https://rgb.<tailnet>.ts.net (noVNC web GUI):
        1. Remove any stale "rgb" machine in the Tailscale admin console first, or the node becomes rgb-1.
        2. Set TailscaleEnabled to true (Docker tab: Edit -> "Use Tailscale"), keep the values below.
        3. Start it and open the https://login.tailscale.com/a/... URL from the container log once;
-          OpenRGB only starts after the login. State persists in /config/.tailscale_state/rgb.
+          OpenRGB only starts after the login. State persists in /var/lib/tailscale, mapped to
+          appdata/openrgb-tailscale (root-only; NOT under /config, which the base image chowns to
+          the app user on every start, exposing the node key to OpenRGB and its plugins).
        ORG_CMD=/init (Variable below) is required: the hook replaces the entrypoint and execs ORG_CMD.
+       With SECURE CONNECTION=1 the GUI speaks HTTPS with a self-signed cert: set TailscaleServeTarget
+       to https+insecure://localhost:5800. For tailnet-only access set WEB_LOCALHOST_ONLY=1 and clear
+       the Web GUI port.
        Only the web GUI goes through rgb; the SDK stays on the host's published port (e.g. nas.<tailnet>.ts.net:6742).
        HTTPS Serve needs MagicDNS + HTTPS certificates on the tailnet. -->
   <TailscaleEnabled>false</TailscaleEnabled>
@@ -46,7 +53,7 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <TailscaleServe>serve</TailscaleServe>
   <TailscaleWebUI>https://[hostname][magicdns]/</TailscaleWebUI>
   <TailscaleServePort>5800</TailscaleServePort>
-  <TailscaleServeTarget/>
+  <TailscaleServeTarget>https+insecure://localhost:5800</TailscaleServeTarget>
   <TailscaleServeLocalPath/>
   <TailscaleServeProtocol/>
   <TailscaleServeProtocolPort/>
@@ -55,22 +62,30 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <TailscaleParams/>
   <TailscaleRoutes/>
   <TailscaleAcceptRoutes>false</TailscaleAcceptRoutes>
-  <TailscaleStateDir>/config/.tailscale_state</TailscaleStateDir>
-  <Config Name="Web GUI (noVNC)" Target="5800" Default="5800" Mode="tcp" Description="Browser GUI. Must match WEB_LISTENING_PORT if you change that." Type="Port" Display="always" Required="true" Mask="false">5800</Config>
-  <Config Name="VNC" Target="5900" Default="5900" Mode="tcp" Description="Direct VNC access (optional)" Type="Port" Display="always" Required="false" Mask="false">5900</Config>
-  <Config Name="OpenRGB SDK server" Target="6742" Default="6742" Mode="tcp" Description="OpenRGB SDK/network protocol. Container side must match OPENRGB_SERVER_PORT." Type="Port" Display="always" Required="true" Mask="false">6742</Config>
+  <TailscaleStateDir>/var/lib/tailscale</TailscaleStateDir>
+  <Config Name="Web GUI (noVNC)" Target="5800" Default="5800" Mode="tcp" Description="Browser GUI (https:// with SECURE CONNECTION=1)" Type="Port" Display="always" Required="false" Mask="false">5800</Config>
+  <Config Name="OpenRGB SDK server" Target="6742" Default="6742" Mode="tcp" Description="OpenRGB SDK/network protocol (no authentication: trusted LAN only)" Type="Port" Display="always" Required="false" Mask="false">6742</Config>
+  <Config Name="Tailscale state" Target="/var/lib/tailscale" Default="/mnt/user/appdata/openrgb-tailscale" Mode="rw" Description="Tailscale node state (only used with Tailscale enabled). Kept out of /config so the app user cannot read the node key." Type="Path" Display="advanced" Required="false" Mask="false">/mnt/user/appdata/openrgb-tailscale</Config>
   <Config Name="AppData" Target="/config" Default="/mnt/user/appdata/openrgb" Mode="rw" Description="Settings, profiles (xdg/config/OpenRGB) and the plugins drop-in folder (plugins/)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/openrgb</Config>
-  <Config Name="PLUGIN URLS" Target="PLUGIN_URLS" Default="" Mode="" Description="Pipe-delimited .so or .deb plugin URLs, downloaded once. Empty: the official Effects plugin for this OpenRGB version. 'none': no downloads." Type="Variable" Display="always" Required="false" Mask="false"/>
-  <Config Name="SDK server port (container)" Target="OPENRGB_SERVER_PORT" Default="6742" Mode="" Description="Port the SDK server listens on inside the container" Type="Variable" Display="advanced" Required="false" Mask="false">6742</Config>
+  <Config Name="PLUGIN URLS" Target="PLUGIN_URLS" Default="" Mode="" Description="Pipe-delimited https .so or .deb plugin URLs, optionally pinned with #sha256=HEX. Removed/replaced URLs are uninstalled (moved to appdata/plugins-removed). Empty: the official Effects plugin for this OpenRGB version. 'none': no downloads." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="SDK server bind address" Target="OPENRGB_SERVER_HOST" Default="0.0.0.0" Mode="" Description="0.0.0.0: reachable through the published port. 127.0.0.1: only plugins inside the container (then clear the SDK port)." Type="Variable" Display="advanced" Required="false" Mask="false">0.0.0.0</Config>
   <Config Name="Initial profile" Target="OPENRGB_INITIAL_PROFILE" Default="" Mode="" Description="Profile name to load at start (optional)" Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Log level" Target="OPENRGB_LOGLEVEL" Default="verbose" Mode="" Description="OpenRGB log level printed to the container log (error, warning, info, verbose, debug, trace; empty: OpenRGB default). verbose shows each plugin load." Type="Variable" Display="advanced" Required="false" Mask="false">verbose</Config>
-  <Config Name="Extra OpenRGB arguments" Target="OPENRGB_EXTRA_ARGS" Default="" Mode="" Description="Additional openrgb command-line arguments" Type="Variable" Display="advanced" Required="false" Mask="false"/>
-  <Config Name="VNC password" Target="VNC_PASSWORD" Default="" Mode="" Description="Optional password for the web GUI and VNC" Type="Variable" Display="always" Required="false" Mask="true"/>
-  <Config Name="Web port (container)" Target="WEB_LISTENING_PORT" Default="5800" Mode="" Description="noVNC port inside the container" Type="Variable" Display="advanced" Required="false" Mask="false">5800</Config>
-  <Config Name="VNC port (container)" Target="VNC_LISTENING_PORT" Default="5900" Mode="" Description="VNC port inside the container (-1 disables VNC)" Type="Variable" Display="advanced" Required="false" Mask="false">5900</Config>
-  <Config Name="USER ID" Target="USER_ID" Default="99" Mode="" Description="Run as this user (99 = nobody). 0 only if you pass root-only devices." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="Extra OpenRGB arguments" Target="OPENRGB_EXTRA_ARGS" Default="" Mode="" Description="Additional openrgb command-line arguments (shell-style quoting, nothing is evaluated)" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SECURE CONNECTION" Target="SECURE_CONNECTION" Default="1" Mode="" Description="1: web GUI over HTTPS (self-signed cert in appdata/certs, replaceable). Required for the web login." Type="Variable" Display="always" Required="false" Mask="false">1</Config>
+  <Config Name="WEB LOGIN" Target="WEB_AUTHENTICATION" Default="1" Mode="" Description="1: login page for the web GUI (needs SECURE CONNECTION=1)" Type="Variable" Display="always" Required="false" Mask="false">1</Config>
+  <Config Name="WEB LOGIN USER" Target="WEB_AUTHENTICATION_USERNAME" Default="admin" Mode="" Description="Web GUI login user name" Type="Variable" Display="always" Required="false" Mask="false">admin</Config>
+  <Config Name="WEB LOGIN PASSWORD" Target="WEB_AUTHENTICATION_PASSWORD" Default="" Mode="" Description="Web GUI login password. Set a strong one before the first start." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Web GUI localhost only" Target="WEB_LOCALHOST_ONLY" Default="0" Mode="" Description="1: web GUI only reachable inside the container, e.g. only through Tailscale Serve" Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+  <Config Name="VNC port (container)" Target="VNC_LISTENING_PORT" Default="-1" Mode="" Description="-1 (default): VNC off; noVNC does not need it. To enable: a port, a VNC PASSWORD, and a host port mapping outside 5900+ (Unraid VMs use those)." Type="Variable" Display="advanced" Required="false" Mask="false">-1</Config>
+  <Config Name="VNC password" Target="VNC_PASSWORD" Default="" Mode="" Description="Password for direct VNC, if enabled" Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Time zone" Target="TZ" Default="" Mode="" Description="Time zone for log timestamps, e.g. Europe/Berlin" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="UMASK" Target="UMASK" Default="0077" Mode="" Description="0077: appdata files (plugin settings hold tokens) private to the app user" Type="Variable" Display="advanced" Required="false" Mask="false">0077</Config>
+  <Config Name="Dark mode" Target="DARK_MODE" Default="0" Mode="" Description="1: dark noVNC page chrome" Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+  <Config Name="USER ID" Target="USER_ID" Default="99" Mode="" Description="Run as this user (99 = nobody). Prefer a udev group rule over 0 for devices." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="GROUP ID" Target="GROUP_ID" Default="100" Mode="" Description="Run with this group (100 = users)" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
   <Config Name="Supplementary groups" Target="SUP_GROUP_IDS" Default="" Mode="" Description="Comma-separated extra group ids, e.g. the group owning passed-through /dev/i2c-* or /dev/hidraw* nodes" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Display width" Target="DISPLAY_WIDTH" Default="1280" Mode="" Description="Virtual screen width" Type="Variable" Display="advanced" Required="false" Mask="false">1280</Config>
-  <Config Name="Display height" Target="DISPLAY_HEIGHT" Default="800" Mode="" Description="Virtual screen height" Type="Variable" Display="advanced" Required="false" Mask="false">800</Config>  <Config Name="ORG_CMD (Tailscale)" Target="ORG_CMD" Default="/init" Mode="" Description="Needed only with Tailscale enabled: the command the Tailscale hook starts after connecting. Keep /init." Type="Variable" Display="advanced" Required="false" Mask="false">/init</Config>
+  <Config Name="Display height" Target="DISPLAY_HEIGHT" Default="800" Mode="" Description="Virtual screen height" Type="Variable" Display="advanced" Required="false" Mask="false">800</Config>
+  <Config Name="ORG_CMD (Tailscale)" Target="ORG_CMD" Default="/init" Mode="" Description="Needed only with Tailscale enabled: the command the Tailscale hook starts after connecting. Keep /init." Type="Variable" Display="advanced" Required="false" Mask="false">/init</Config>
 </Container>
