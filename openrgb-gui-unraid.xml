@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>OpenRGB</Name>
-  <Repository>bluscream1/openrgb-gui-unraid:1.1-801b1f2</Repository>
+  <Repository>bluscream1/openrgb-gui-unraid:1.1-f701f7f</Repository>
   <Registry>https://hub.docker.com/r/bluscream1/openrgb-gui-unraid</Registry>
   <Network>bridge</Network>
   <Shell>bash</Shell>
@@ -41,7 +41,13 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
        With SECURE CONNECTION=1 the GUI speaks HTTPS with a self-signed cert: set TailscaleServeTarget
        to https+insecure://localhost (no port: the hook appends ":TailscaleServePort" itself). For tailnet-only access set WEB_LOCALHOST_ONLY=1 and clear
        the Web GUI port.
-       Only the web GUI goes through rgb; the SDK stays on the host's published port (e.g. nas.<tailnet>.ts.net:6742).
+       The SDK is not reachable through rgb: userspace tailscaled forwards every tailnet port to the
+       container's 127.0.0.1, so the image binds the SDK to its Docker network address only
+       (OPENRGB_SERVER_HOST=auto-bridge). Use the host's published port (e.g. nas.<tailnet>.ts.net:6742).
+       https://<rgb tailnet IP>:5800 also answers (same web login). Defense in depth: a tailnet ACL
+       allowing only tcp:443 to rgb (project README, Tailscale).
+       The image ships pinned Tailscale (the hook skips its install), keeps the tailscaled socket
+       outside /run so "docker exec OpenRGB tailscale status" works, and sets TAILSCALE_LOG=false.
        HTTPS Serve needs MagicDNS + HTTPS certificates on the tailnet. -->
   <TailscaleEnabled>false</TailscaleEnabled>
   <TailscaleIsExitNode>false</TailscaleIsExitNode>
@@ -68,7 +74,7 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <Config Name="Tailscale state" Target="/var/lib/tailscale" Default="/mnt/user/appdata/openrgb-tailscale" Mode="rw" Description="Tailscale node state (only used with Tailscale enabled). Kept out of /config so the app user cannot read the node key." Type="Path" Display="advanced" Required="false" Mask="false">/mnt/user/appdata/openrgb-tailscale</Config>
   <Config Name="AppData" Target="/config" Default="/mnt/user/appdata/openrgb" Mode="rw" Description="Settings, profiles (xdg/config/OpenRGB) and the plugins drop-in folder (plugins/)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/openrgb</Config>
   <Config Name="PLUGIN URLS" Target="PLUGIN_URLS" Default="" Mode="" Description="Pipe-delimited https .so or .deb plugin URLs, optionally pinned with #sha256=HEX. Removed/replaced URLs are uninstalled (moved to appdata/plugins-removed). Empty: the official Effects plugin for this OpenRGB version. 'none': no downloads." Type="Variable" Display="always" Required="false" Mask="false"/>
-  <Config Name="SDK server bind address" Target="OPENRGB_SERVER_HOST" Default="0.0.0.0" Mode="" Description="0.0.0.0: reachable through the published port. 127.0.0.1: only plugins inside the container (then clear the SDK port)." Type="Variable" Display="advanced" Required="false" Mask="false">0.0.0.0</Config>
+  <Config Name="SDK server bind address" Target="OPENRGB_SERVER_HOST" Default="auto-bridge" Mode="" Description="auto-bridge: the container's Docker network address (published port works; not reachable via the container's Tailscale node). 0.0.0.0: all addresses (exposes the SDK on the Tailscale node too). 127.0.0.1: only inside the container (then clear the SDK port)." Type="Variable" Display="advanced" Required="false" Mask="false">auto-bridge</Config>
   <Config Name="Initial profile" Target="OPENRGB_INITIAL_PROFILE" Default="" Mode="" Description="Profile name to load at start (optional)" Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Log level" Target="OPENRGB_LOGLEVEL" Default="verbose" Mode="" Description="OpenRGB log level printed to the container log (error, warning, info, verbose, debug, trace; empty: OpenRGB default). verbose shows each plugin load." Type="Variable" Display="advanced" Required="false" Mask="false">verbose</Config>
   <Config Name="Extra OpenRGB arguments" Target="OPENRGB_EXTRA_ARGS" Default="" Mode="" Description="Additional openrgb command-line arguments (shell-style quoting, nothing is evaluated)" Type="Variable" Display="advanced" Required="false" Mask="false"/>
@@ -87,5 +93,6 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <Config Name="Supplementary groups" Target="SUP_GROUP_IDS" Default="" Mode="" Description="Comma-separated extra group ids, e.g. the group owning passed-through /dev/i2c-* or /dev/hidraw* nodes" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Display width" Target="DISPLAY_WIDTH" Default="1280" Mode="" Description="Virtual screen width" Type="Variable" Display="advanced" Required="false" Mask="false">1280</Config>
   <Config Name="Display height" Target="DISPLAY_HEIGHT" Default="800" Mode="" Description="Virtual screen height" Type="Variable" Display="advanced" Required="false" Mask="false">800</Config>
+  <Config Name="Tailscale log" Target="TAILSCALE_LOG" Default="false" Mode="" Description="true: the Tailscale hook appends tailscaled's log to appdata/log/tailscaled (readable by the app user, never rotated). false: no log." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="ORG_CMD (Tailscale)" Target="ORG_CMD" Default="/init" Mode="" Description="Needed only with Tailscale enabled: the command the Tailscale hook starts after connecting. Keep /init." Type="Variable" Display="advanced" Required="false" Mask="false">/init</Config>
 </Container>
