@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>OpenRGB</Name>
-  <Repository>bluscream1/openrgb-gui-unraid:1.1-471e19e</Repository>
+  <Repository>bluscream1/openrgb-gui-unraid:1.1-801b1f2</Repository>
   <Registry>https://hub.docker.com/r/bluscream1/openrgb-gui-unraid</Registry>
   <Network>bridge</Network>
   <Shell>bash</Shell>
@@ -39,7 +39,7 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
           the app user on every start, exposing the node key to OpenRGB and its plugins).
        ORG_CMD=/init (Variable below) is required: the hook replaces the entrypoint and execs ORG_CMD.
        With SECURE CONNECTION=1 the GUI speaks HTTPS with a self-signed cert: set TailscaleServeTarget
-       to https+insecure://localhost:5800. For tailnet-only access set WEB_LOCALHOST_ONLY=1 and clear
+       to https+insecure://localhost (no port: the hook appends ":TailscaleServePort" itself). For tailnet-only access set WEB_LOCALHOST_ONLY=1 and clear
        the Web GUI port.
        Only the web GUI goes through rgb; the SDK stays on the host's published port (e.g. nas.<tailnet>.ts.net:6742).
        HTTPS Serve needs MagicDNS + HTTPS certificates on the tailnet. -->
@@ -53,7 +53,7 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <TailscaleServe>serve</TailscaleServe>
   <TailscaleWebUI>https://[hostname][magicdns]/</TailscaleWebUI>
   <TailscaleServePort>5800</TailscaleServePort>
-  <TailscaleServeTarget>https+insecure://localhost:5800</TailscaleServeTarget>
+  <TailscaleServeTarget>https+insecure://localhost</TailscaleServeTarget>
   <TailscaleServeLocalPath/>
   <TailscaleServeProtocol/>
   <TailscaleServeProtocolPort/>
@@ -75,7 +75,7 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <Config Name="SECURE CONNECTION" Target="SECURE_CONNECTION" Default="1" Mode="" Description="1: web GUI over HTTPS (self-signed cert in appdata/certs, replaceable). Required for the web login." Type="Variable" Display="always" Required="false" Mask="false">1</Config>
   <Config Name="WEB LOGIN" Target="WEB_AUTHENTICATION" Default="1" Mode="" Description="1: login page for the web GUI (needs SECURE CONNECTION=1)" Type="Variable" Display="always" Required="false" Mask="false">1</Config>
   <Config Name="WEB LOGIN USER" Target="WEB_AUTHENTICATION_USERNAME" Default="admin" Mode="" Description="Web GUI login user name" Type="Variable" Display="always" Required="false" Mask="false">admin</Config>
-  <Config Name="WEB LOGIN PASSWORD" Target="WEB_AUTHENTICATION_PASSWORD" Default="" Mode="" Description="Web GUI login password. Set a strong one before the first start." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="WEB LOGIN PASSWORD" Target="WEB_AUTHENTICATION_PASSWORD" Default="" Mode="" Description="Web GUI login password (required: the container does not start with a user name but no password)." Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="Web GUI localhost only" Target="WEB_LOCALHOST_ONLY" Default="0" Mode="" Description="1: web GUI only reachable inside the container, e.g. only through Tailscale Serve" Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
   <Config Name="VNC port (container)" Target="VNC_LISTENING_PORT" Default="-1" Mode="" Description="-1 (default): VNC off; noVNC does not need it. To enable: a port, a VNC PASSWORD, and a host port mapping outside 5900+ (Unraid VMs use those)." Type="Variable" Display="advanced" Required="false" Mask="false">-1</Config>
   <Config Name="VNC password" Target="VNC_PASSWORD" Default="" Mode="" Description="Password for direct VNC, if enabled" Type="Variable" Display="advanced" Required="false" Mask="true"/>

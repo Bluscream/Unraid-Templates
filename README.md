@@ -11,8 +11,8 @@ Unraid Docker templates. Fork of
   `/dev/bus/usb`, `/dev/hidraw*`) documented in the template. Set the WEB LOGIN PASSWORD before
   the first start.
   - Source: [Bluscream/OpenRGB-GUI-Unraid](https://github.com/Bluscream/OpenRGB-GUI-Unraid)
-  - Image: `ghcr.io/bluscream/openrgb-gui-unraid` (also `bluscream1/openrgb-gui-unraid` on
-    Docker Hub), pinned to an immutable `<version>-<rev>` tag.
+  - Image: `bluscream1/openrgb-gui-unraid` on Docker Hub (a copy goes to
+    `ghcr.io/bluscream/openrgb-gui-unraid`), pinned to an immutable `<version>-<rev>` tag.
 
 Install: Docker → Add Container → Template URL
 `https://raw.githubusercontent.com/Bluscream/Unraid-Templates/main/openrgb-gui-unraid.xml`,
