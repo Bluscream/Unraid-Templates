@@ -1,19 +1,18 @@
 # Unraid-Templates
-@CajunCoding's Repository for Unraid Templates
 
-### Templates Provided:
-- OpenRGP-GUI-Unraid
-  - GitHub => [OpenRGB-GUI-Unraid](https://github.com/cajuncoding/OpenRGB-GUI-Unraid)
-  - DockerHub => [OpenRGB-GUI-Unraid](https://hub.docker.com/r/cajuncoding/openrgb-gui-unraid)
+Unraid Docker templates. Fork of
+[cajuncoding/Unraid-Templates](https://github.com/cajuncoding/Unraid-Templates).
 
-### Give Star ??
-**If you like this project and/or use it the please give it a Star ?? (c'mon it's free, and it'll help others find the project)!**
+### Templates
 
-### [Buy me a Coffee ?](https://www.buymeacoffee.com/cajuncoding)
-*I'm happy to share with the community, but if you find this useful (e.g for professional use), and are so inclinded,
-then I do love-me-some-coffee!*
+- **OpenRGB** (`openrgb-gui-unraid.xml`): OpenRGB 1.x with a browser GUI (port 5800), VNC
+  (5900) and the OpenRGB SDK server (6742). Unprivileged by default; appdata
+  `/mnt/user/appdata/openrgb`; device passthrough (`/dev/i2c-*`, `/dev/bus/usb`,
+  `/dev/hidraw*`) documented in the template.
+  - Source: [Bluscream/OpenRGB-GUI-Unraid](https://github.com/Bluscream/OpenRGB-GUI-Unraid)
+  - Image: `ghcr.io/bluscream/openrgb-gui-unraid` (not published yet; build it locally with
+    `./build.sh` and set the template's Repository to the local tag until then)
 
-<a href="https://www.buymeacoffee.com/cajuncoding" target="_blank">
-<img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174">
-</a>
-
+Install: Docker → Add Container → Template URL
+`https://raw.githubusercontent.com/Bluscream/Unraid-Templates/main/openrgb-gui-unraid.xml`,
+or copy the file to `/boot/config/plugins/dockerMan/templates-user/my-OpenRGB.xml`.

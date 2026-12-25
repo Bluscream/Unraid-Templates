@@ -1,43 +1,47 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>OpenRGB-GUI-Unraid</Name>
-  <Repository>cajuncoding/openrgb-gui-unraid:latest</Repository>
-  <Registry>https://hub.docker.com/r/cajuncoding/openrgb-gui-unraid</Registry>
+  <Name>OpenRGB</Name>
+  <Repository>ghcr.io/bluscream/openrgb-gui-unraid:latest</Repository>
+  <Registry>https://github.com/Bluscream/OpenRGB-GUI-Unraid/pkgs/container/openrgb-gui-unraid</Registry>
   <Network>bridge</Network>
   <Shell>bash</Shell>
-  <Privileged>true</Privileged>
-  <Support>https://forums.unraid.net/topic/194445-openrgb-gui-unraid-support-thread/</Support>
-  <Project>https://github.com/cajuncoding/OpenRGB-GUI-Unraid</Project>
-  <Overview>An implementation of the openrgb-docker container project for Unraid. &#xD;
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Bluscream/OpenRGB-GUI-Unraid/issues</Support>
+  <Project>https://github.com/Bluscream/OpenRGB-GUI-Unraid</Project>
+  <Overview>OpenRGB (1.x, Debian 13 / Qt 6) with a browser GUI (noVNC), a VNC port and an always-on OpenRGB SDK server, so other OpenRGB instances, Home Assistant and scripts can control the lights of this server.&#xD;
 &#xD;
-Github Project: https://github.com/cajuncoding/OpenRGB-GUI-Unraid&#xD;
-forked from original Github Project: https://github.com/swensorm/openrgb-docker&#xD;
+Plugins: list .so/.deb URLs in PLUGIN URLS, or drop .so files into the appdata "plugins" folder. Plugins must be built for OpenRGB 1.x (plugin API 5) against Qt 6.8 (Debian trixie builds).&#xD;
 &#xD;
-OpenRGB is an Open source RGB lighting control that doesn't depend on manufacturer software with a broad list of supported devices including motherboards memory, USB devices, etc. And updated versions of OpenRGB automatically scan and discover hardware greatly simplifying getting this running.&#xD;
+Runs unprivileged as nobody:users by default and needs no device access to serve the GUI and SDK. To control local RGB hardware, see the Requires section.&#xD;
 &#xD;
-However, you may still need to ensure that Unraid has loaded the correct drivers for your system:&#xD;
-https://github.com/cajuncoding/OpenRGB-GUI-Unraid?tab=readme-ov-file#devices&#xD;
-&#xD;
-This docker container provides access to OpenRGB with a GUI in a browser enabling control over RGB lighting from Unraid. Which can be very useful if you want to disable your RGB because it's a NAS box for you and you don't like eye candy. Or if you use Unraid for many things, like most do, and want to have your Unraid server box react to events using local scripts, Unraid API, HomeAssistant integration, etc.</Overview>
-  <Requires>NOTE: For Unraid it seems that the container must be run in Privelege mode as well as using the Root User! Any attempts to restrict the access resulted in OpenRGB not finding my devices on my MSI B450 Mortar Titanium motherboard.&#xD;
-&#xD;
-The default values for USER_ID &amp;amp; GROUP_ID should normally both be 0 (Zero) which map to the root user of Unraid. If you have issues you can run the `id root` command in your Unraid terminal to confirm the correct values for root user and update them if necessary.</Requires>
+Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
+  <Requires>Local RGB hardware is optional and not passed through by default. To control it:&#xD;
+- SMBus (RAM, motherboard): load i2c-dev plus i2c-piix4 (AMD) or i2c-i801 (Intel) in /boot/config/go, then add the device, e.g. Extra Parameters: --device /dev/i2c-0 (one per bus; ls /dev/i2c-*).&#xD;
+- USB/HID controllers: Extra Parameters: --device /dev/bus/usb --device /dev/hidraw0 (ls /dev/hidraw*).&#xD;
+- The device nodes are usually root-only. Either set USER ID / GROUP ID to 0, or add the owning group with SUP_GROUP_IDS. Privileged mode is a last resort, not a requirement.</Requires>
   <Beta>False</Beta>
-  <Category>Tools:</Category>
-  <Date>2025-10-24</Date>
+  <Category>Tools: HomeAutomation:</Category>
+  <Date>2026-12-25</Date>
   <WebUI>http://[IP]:[PORT:5800]/</WebUI>
-  <TemplateURL/>
-  <Icon>https://github.com/cajuncoding/OpenRGB-GUI-Unraid/blob/main/OpenRGB.png?raw=true</Icon>
+  <TemplateURL>https://raw.githubusercontent.com/Bluscream/Unraid-Templates/main/openrgb-gui-unraid.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/Bluscream/OpenRGB-GUI-Unraid/main/OpenRGB.png</Icon>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>
-  <DonateText>Buy me a Coffee!</DonateText>
-  <DonateLink>https://buymeacoffee.com/cajuncoding</DonateLink>
-  <Config Name="TigerVNC" Target="5900" Default="" Mode="tcp" Description="Direct VNC GUI" Type="Port" Display="always" Required="false" Mask="false">5900</Config>
-  <Config Name="WebVNC" Target="5800" Default="" Mode="tcp" Description="Web based GUI" Type="Port" Display="always" Required="false" Mask="false">5800</Config>
-  <Config Name="Config" Target="/config" Default="" Mode="rw" Description="AppData Config Mapping" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/appdata/openrgb-gui-unraid</Config>
-  <Config Name="USER ID" Target="USER_ID" Default="" Mode="" Description="User Id of the Root User" Type="Variable" Display="always" Required="false" Mask="false">0</Config>
-  <Config Name="GROUP ID" Target="GROUP_ID" Default="" Mode="" Description="Group Id of the Root User" Type="Variable" Display="always" Required="false" Mask="false">0</Config>
-  <Config Name="PLUGIN URLS (Pipe Delimited)" Target="PLUGIN_URLS" Default="" Mode="" Description="Optional Pipe '|' Delimited list of Plugin Urls to initialize. The image internally will initialize the default Effects Plugin from OpenRGB that is appropriate for the version; this is only an override for custom plugins. Specifying a value here will prevent all defualt Urls from being initialized but will not remove them after it has already run once." Type="Variable" Display="always" Required="false" Mask="false" />
-  <TailscaleStateDir/>
-</Container>
+  <Config Name="Web GUI (noVNC)" Target="5800" Default="5800" Mode="tcp" Description="Browser GUI. Must match WEB_LISTENING_PORT if you change that." Type="Port" Display="always" Required="true" Mask="false">5800</Config>
+  <Config Name="VNC" Target="5900" Default="5900" Mode="tcp" Description="Direct VNC access (optional)" Type="Port" Display="always" Required="false" Mask="false">5900</Config>
+  <Config Name="OpenRGB SDK server" Target="6742" Default="6742" Mode="tcp" Description="OpenRGB SDK/network protocol. Container side must match OPENRGB_SERVER_PORT." Type="Port" Display="always" Required="true" Mask="false">6742</Config>
+  <Config Name="AppData" Target="/config" Default="/mnt/user/appdata/openrgb" Mode="rw" Description="Settings, profiles (xdg/config/OpenRGB) and the plugins drop-in folder (plugins/)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/openrgb</Config>
+  <Config Name="PLUGIN URLS" Target="PLUGIN_URLS" Default="" Mode="" Description="Pipe-delimited .so or .deb plugin URLs, downloaded once. Empty: the official Effects plugin for this OpenRGB version. 'none': no downloads." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="SDK server port (container)" Target="OPENRGB_SERVER_PORT" Default="6742" Mode="" Description="Port the SDK server listens on inside the container" Type="Variable" Display="advanced" Required="false" Mask="false">6742</Config>
+  <Config Name="Initial profile" Target="OPENRGB_INITIAL_PROFILE" Default="" Mode="" Description="Profile name to load at start (optional)" Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Log level" Target="OPENRGB_LOGLEVEL" Default="verbose" Mode="" Description="OpenRGB log level printed to the container log (error, warning, info, verbose, debug, trace; empty: OpenRGB default). verbose shows each plugin load." Type="Variable" Display="advanced" Required="false" Mask="false">verbose</Config>
+  <Config Name="Extra OpenRGB arguments" Target="OPENRGB_EXTRA_ARGS" Default="" Mode="" Description="Additional openrgb command-line arguments" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="VNC password" Target="VNC_PASSWORD" Default="" Mode="" Description="Optional password for the web GUI and VNC" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Web port (container)" Target="WEB_LISTENING_PORT" Default="5800" Mode="" Description="noVNC port inside the container" Type="Variable" Display="advanced" Required="false" Mask="false">5800</Config>
+  <Config Name="VNC port (container)" Target="VNC_LISTENING_PORT" Default="5900" Mode="" Description="VNC port inside the container (-1 disables VNC)" Type="Variable" Display="advanced" Required="false" Mask="false">5900</Config>
+  <Config Name="USER ID" Target="USER_ID" Default="99" Mode="" Description="Run as this user (99 = nobody). 0 only if you pass root-only devices." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="GROUP ID" Target="GROUP_ID" Default="100" Mode="" Description="Run with this group (100 = users)" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="Supplementary groups" Target="SUP_GROUP_IDS" Default="" Mode="" Description="Comma-separated extra group ids, e.g. the group owning passed-through /dev/i2c-* or /dev/hidraw* nodes" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Display width" Target="DISPLAY_WIDTH" Default="1280" Mode="" Description="Virtual screen width" Type="Variable" Display="advanced" Required="false" Mask="false">1280</Config>
+  <Config Name="Display height" Target="DISPLAY_HEIGHT" Default="800" Mode="" Description="Virtual screen height" Type="Variable" Display="advanced" Required="false" Mask="false">800</Config></Container>
