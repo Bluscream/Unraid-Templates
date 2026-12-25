@@ -28,6 +28,34 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>
+  <!-- Tailscale (disabled). To publish as https://rgb.<tailnet>.ts.net (noVNC) and rgb.<tailnet>.ts.net:6742 (SDK):
+       1. Remove any stale "rgb" machine in the Tailscale admin console first, or the node becomes rgb-1.
+       2. Set TailscaleEnabled to true (Docker tab: Edit -> "Use Tailscale"), keep the values below.
+       3. Start it and open the https://login.tailscale.com/a/... URL from the container log once;
+          OpenRGB only starts after the login. State persists in /config/.tailscale_state/rgb.
+       ORG_CMD=/init (Variable below) is required: the hook replaces the entrypoint and execs ORG_CMD.
+       Userspace networking stays on; the image adds "tailscale serve tcp 6742" itself
+       (TAILSCALE_SDK_SERVE=1). HTTPS Serve needs MagicDNS + HTTPS certificates on the tailnet. -->
+  <TailscaleEnabled>false</TailscaleEnabled>
+  <TailscaleIsExitNode>false</TailscaleIsExitNode>
+  <TailscaleHostname>rgb</TailscaleHostname>
+  <TailscaleExitNodeIP/>
+  <TailscaleSSH>false</TailscaleSSH>
+  <TailscaleUserspaceNetworking>true</TailscaleUserspaceNetworking>
+  <TailscaleLANAccess>false</TailscaleLANAccess>
+  <TailscaleServe>serve</TailscaleServe>
+  <TailscaleWebUI>https://[hostname][magicdns]/</TailscaleWebUI>
+  <TailscaleServePort>5800</TailscaleServePort>
+  <TailscaleServeTarget/>
+  <TailscaleServeLocalPath/>
+  <TailscaleServeProtocol/>
+  <TailscaleServeProtocolPort/>
+  <TailscaleServePath/>
+  <TailscaleDParams/>
+  <TailscaleParams/>
+  <TailscaleRoutes/>
+  <TailscaleAcceptRoutes>false</TailscaleAcceptRoutes>
+  <TailscaleStateDir>/config/.tailscale_state</TailscaleStateDir>
   <Config Name="Web GUI (noVNC)" Target="5800" Default="5800" Mode="tcp" Description="Browser GUI. Must match WEB_LISTENING_PORT if you change that." Type="Port" Display="always" Required="true" Mask="false">5800</Config>
   <Config Name="VNC" Target="5900" Default="5900" Mode="tcp" Description="Direct VNC access (optional)" Type="Port" Display="always" Required="false" Mask="false">5900</Config>
   <Config Name="OpenRGB SDK server" Target="6742" Default="6742" Mode="tcp" Description="OpenRGB SDK/network protocol. Container side must match OPENRGB_SERVER_PORT." Type="Port" Display="always" Required="true" Mask="false">6742</Config>
@@ -44,4 +72,6 @@ Fork of https://github.com/cajuncoding/OpenRGB-GUI-Unraid.</Overview>
   <Config Name="GROUP ID" Target="GROUP_ID" Default="100" Mode="" Description="Run with this group (100 = users)" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
   <Config Name="Supplementary groups" Target="SUP_GROUP_IDS" Default="" Mode="" Description="Comma-separated extra group ids, e.g. the group owning passed-through /dev/i2c-* or /dev/hidraw* nodes" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Display width" Target="DISPLAY_WIDTH" Default="1280" Mode="" Description="Virtual screen width" Type="Variable" Display="advanced" Required="false" Mask="false">1280</Config>
-  <Config Name="Display height" Target="DISPLAY_HEIGHT" Default="800" Mode="" Description="Virtual screen height" Type="Variable" Display="advanced" Required="false" Mask="false">800</Config></Container>
+  <Config Name="Display height" Target="DISPLAY_HEIGHT" Default="800" Mode="" Description="Virtual screen height" Type="Variable" Display="advanced" Required="false" Mask="false">800</Config>  <Config Name="ORG_CMD (Tailscale)" Target="ORG_CMD" Default="/init" Mode="" Description="Needed only with Tailscale enabled: the command the Tailscale hook starts after connecting. Keep /init." Type="Variable" Display="advanced" Required="false" Mask="false">/init</Config>
+  <Config Name="Tailscale SDK forward" Target="TAILSCALE_SDK_SERVE" Default="1" Mode="" Description="With Tailscale enabled: also serve the SDK port as raw TCP on the tailnet (1/0)" Type="Variable" Display="advanced" Required="false" Mask="false">1</Config>
+</Container>
